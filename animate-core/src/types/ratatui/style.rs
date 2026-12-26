@@ -94,4 +94,78 @@ impl Distance for Style {
         };
         math::sqrt(d_fg * d_fg + d_bg * d_bg)
     }
+
+    #[inline]
+    fn is_within_epsilon(&self, other: &Style, epsilon: f32) -> bool {
+        if !(epsilon > 0.0) {
+            return false;
+        }
+        if epsilon.is_infinite() {
+            return true;
+        }
+        let sq_fg = match (self.fg, other.fg) {
+            (Some(a), Some(b)) => super::color::color_distance_sq(&a, &b),
+            _ => 0.0,
+        };
+        let sq_bg = match (self.bg, other.bg) {
+            (Some(a), Some(b)) => super::color::color_distance_sq(&a, &b),
+            _ => 0.0,
+        };
+        let sum_sq = sq_fg + sq_bg;
+        if sum_sq == 0.0 {
+            return true;
+        }
+        if epsilon <= 1.0 {
+            return false;
+        }
+        let e64 = epsilon as f64;
+        if (sum_sq as f64) * (1.0 - 1e-6) >= e64 * e64 {
+            return false;
+        }
+        self.distance(other) < epsilon
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::layout::{Margin, Rect};
+    use ratatui::widgets::Padding;
+
+    #[test]
+    fn ratatui_is_within_epsilon_matches_distance() {
+        let epsilons = [-1.0, 0.0, 0.001, 0.5, 1.0, 1.5, 10.0, 500.0, f32::INFINITY];
+        let r1 = Rect::new(10, 20, 30, 40);
+        let rects = [r1, Rect::new(10, 20, 30, 41), Rect::new(13, 24, 30, 40)];
+        for &e in &epsilons {
+            for r2 in &rects {
+                assert_eq!(r1.is_within_epsilon(r2, e), r1.distance(r2) < e);
+            }
+        }
+        let m1 = Margin::new(1, 2);
+        let m2 = Margin::new(2, 4);
+        let p1 = Padding::new(1, 2, 3, 4);
+        let p2 = Padding::new(2, 3, 4, 5);
+        let s1 = Style::default()
+            .fg(Color::Rgb(10, 20, 30))
+            .bg(Color::Rgb(40, 50, 60));
+        let styles = [
+            s1,
+            Style::default()
+                .fg(Color::Rgb(10, 20, 31))
+                .bg(Color::Rgb(40, 50, 60)),
+            Style::default()
+                .fg(Color::Rgb(100, 120, 140))
+                .bg(Color::Rgb(200, 10, 5)),
+        ];
+        for &e in &epsilons {
+            assert_eq!(m1.is_within_epsilon(&m1, e), m1.distance(&m1) < e);
+            assert_eq!(m1.is_within_epsilon(&m2, e), m1.distance(&m2) < e);
+            assert_eq!(p1.is_within_epsilon(&p1, e), p1.distance(&p1) < e);
+            assert_eq!(p1.is_within_epsilon(&p2, e), p1.distance(&p2) < e);
+            for s2 in &styles {
+                assert_eq!(s1.is_within_epsilon(s2, e), s1.distance(s2) < e);
+            }
+        }
+    }
 }

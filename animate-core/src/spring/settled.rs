@@ -37,6 +37,11 @@ macro_rules! impl_settled_array {
                 fn magnitude(&self) -> f32 {
                     crate::math::sqrt(self.iter().map(|v| v * v).sum::<f32>())
                 }
+
+                #[inline]
+                fn is_within_epsilon(&self, epsilon: f32) -> bool {
+                    crate::math::sqrt_lt(self.iter().map(|v| v * v).sum::<f32>(), epsilon)
+                }
             }
         )*
     };
