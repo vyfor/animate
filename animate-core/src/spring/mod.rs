@@ -128,7 +128,7 @@ where
             let (next, next_velocity) = current.integrate(&self.target, &velocity, self.spec, h);
             current = next;
             velocity = next_velocity;
-            if current.is_within_epsilon(&self.target, epsilon)
+            if current.is_distance_within(&self.target, epsilon)
                 && velocity.is_within_epsilon(epsilon)
             {
                 settled = true;

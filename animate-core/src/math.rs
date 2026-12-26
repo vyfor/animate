@@ -38,20 +38,16 @@ pub(crate) fn ceil(x: f32) -> f32 {
 /// rejects without invoking `sqrt` and only calls `sqrt` inside `0 < sq < epsilon^2`.
 #[inline(always)]
 pub(crate) fn sqrt_lt(sq: f32, epsilon: f32) -> bool {
-    if !(epsilon > 0.0) {
-        return false;
+    if epsilon > 0.0 {
+        if epsilon.is_infinite() {
+            return sq.is_finite();
+        }
+        let e64 = epsilon as f64;
+        if (sq as f64) < e64 * e64 {
+            return sq == 0.0 || sqrt(sq) < epsilon;
+        }
     }
-    if epsilon.is_infinite() {
-        return sq.is_finite();
-    }
-    let e64 = epsilon as f64;
-    if !((sq as f64) < e64 * e64) {
-        return false;
-    }
-    if sq == 0.0 {
-        return true;
-    }
-    sqrt(sq) < epsilon
+    false
 }
 
 #[cfg(test)]

@@ -52,7 +52,7 @@ impl Distance for Color {
     }
 
     #[inline]
-    fn is_within_epsilon(&self, other: &Color, epsilon: f32) -> bool {
+    fn is_distance_within(&self, other: &Color, epsilon: f32) -> bool {
         math::sqrt_lt(color_distance_sq(self, other), epsilon)
     }
 }

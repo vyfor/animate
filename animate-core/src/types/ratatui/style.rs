@@ -96,8 +96,8 @@ impl Distance for Style {
     }
 
     #[inline]
-    fn is_within_epsilon(&self, other: &Style, epsilon: f32) -> bool {
-        if !(epsilon > 0.0) {
+    fn is_distance_within(&self, other: &Style, epsilon: f32) -> bool {
+        if epsilon <= 0.0 || epsilon.is_nan() {
             return false;
         }
         if epsilon.is_infinite() {
@@ -133,13 +133,13 @@ mod tests {
     use ratatui::widgets::Padding;
 
     #[test]
-    fn ratatui_is_within_epsilon_matches_distance() {
+    fn ratatui_is_distance_within_matches_distance() {
         let epsilons = [-1.0, 0.0, 0.001, 0.5, 1.0, 1.5, 10.0, 500.0, f32::INFINITY];
         let r1 = Rect::new(10, 20, 30, 40);
         let rects = [r1, Rect::new(10, 20, 30, 41), Rect::new(13, 24, 30, 40)];
         for &e in &epsilons {
             for r2 in &rects {
-                assert_eq!(r1.is_within_epsilon(r2, e), r1.distance(r2) < e);
+                assert_eq!(r1.is_distance_within(r2, e), r1.distance(r2) < e);
             }
         }
         let m1 = Margin::new(1, 2);
@@ -159,12 +159,12 @@ mod tests {
                 .bg(Color::Rgb(200, 10, 5)),
         ];
         for &e in &epsilons {
-            assert_eq!(m1.is_within_epsilon(&m1, e), m1.distance(&m1) < e);
-            assert_eq!(m1.is_within_epsilon(&m2, e), m1.distance(&m2) < e);
-            assert_eq!(p1.is_within_epsilon(&p1, e), p1.distance(&p1) < e);
-            assert_eq!(p1.is_within_epsilon(&p2, e), p1.distance(&p2) < e);
+            assert_eq!(m1.is_distance_within(&m1, e), m1.distance(&m1) < e);
+            assert_eq!(m1.is_distance_within(&m2, e), m1.distance(&m2) < e);
+            assert_eq!(p1.is_distance_within(&p1, e), p1.distance(&p1) < e);
+            assert_eq!(p1.is_distance_within(&p2, e), p1.distance(&p2) < e);
             for s2 in &styles {
-                assert_eq!(s1.is_within_epsilon(s2, e), s1.distance(s2) < e);
+                assert_eq!(s1.is_distance_within(s2, e), s1.distance(s2) < e);
             }
         }
     }
