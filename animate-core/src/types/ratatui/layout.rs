@@ -55,6 +55,15 @@ impl Distance for Rect {
         let dh = self.height as f32 - other.height as f32;
         math::sqrt(dx * dx + dy * dy + dw * dw + dh * dh)
     }
+
+    #[inline]
+    fn is_distance_within(&self, other: &Rect, epsilon: f32) -> bool {
+        let dx = self.x as f32 - other.x as f32;
+        let dy = self.y as f32 - other.y as f32;
+        let dw = self.width as f32 - other.width as f32;
+        let dh = self.height as f32 - other.height as f32;
+        math::sqrt_lt(dx * dx + dy * dy + dw * dw + dh * dh, epsilon)
+    }
 }
 
 impl Interpolate for Margin {
@@ -97,6 +106,13 @@ impl Distance for Margin {
         let dv = self.vertical as f32 - other.vertical as f32;
         let dh = self.horizontal as f32 - other.horizontal as f32;
         math::sqrt(dv * dv + dh * dh)
+    }
+
+    #[inline]
+    fn is_distance_within(&self, other: &Margin, epsilon: f32) -> bool {
+        let dv = self.vertical as f32 - other.vertical as f32;
+        let dh = self.horizontal as f32 - other.horizontal as f32;
+        math::sqrt_lt(dv * dv + dh * dh, epsilon)
     }
 }
 
@@ -148,6 +164,15 @@ impl Distance for Padding {
         let dt_ = self.top as f32 - other.top as f32;
         let db = self.bottom as f32 - other.bottom as f32;
         math::sqrt(dl * dl + dr * dr + dt_ * dt_ + db * db)
+    }
+
+    #[inline]
+    fn is_distance_within(&self, other: &Padding, epsilon: f32) -> bool {
+        let dl = self.left as f32 - other.left as f32;
+        let dr = self.right as f32 - other.right as f32;
+        let dt_ = self.top as f32 - other.top as f32;
+        let db = self.bottom as f32 - other.bottom as f32;
+        math::sqrt_lt(dl * dl + dr * dr + dt_ * dt_ + db * db, epsilon)
     }
 }
 

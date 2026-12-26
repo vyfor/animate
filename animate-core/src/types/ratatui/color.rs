@@ -48,15 +48,25 @@ impl Integrate for Color {
 impl Distance for Color {
     #[inline]
     fn distance(&self, other: &Color) -> f32 {
-        match (rgb(*self), rgb(*other)) {
-            (Some((r1, g1, b1)), Some((r2, g2, b2))) => {
-                let dr = r1 as f32 - r2 as f32;
-                let dg = g1 as f32 - g2 as f32;
-                let db = b1 as f32 - b2 as f32;
-                math::sqrt(dr * dr + dg * dg + db * db)
-            }
-            _ => 0.0,
+        math::sqrt(color_distance_sq(self, other))
+    }
+
+    #[inline]
+    fn is_distance_within(&self, other: &Color, epsilon: f32) -> bool {
+        math::sqrt_lt(color_distance_sq(self, other), epsilon)
+    }
+}
+
+#[inline]
+pub(crate) fn color_distance_sq(a: &Color, b: &Color) -> f32 {
+    match (rgb(*a), rgb(*b)) {
+        (Some((r1, g1, b1)), Some((r2, g2, b2))) => {
+            let dr = r1 as f32 - r2 as f32;
+            let dg = g1 as f32 - g2 as f32;
+            let db = b1 as f32 - b2 as f32;
+            dr * dr + dg * dg + db * db
         }
+        _ => 0.0,
     }
 }
 

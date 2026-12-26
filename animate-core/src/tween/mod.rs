@@ -133,8 +133,24 @@ where
         }
 
         let total_cycles = self.spec.repeat.cycles();
+        let active_nanos = active.as_nanos();
         let duration_nanos = self.spec.duration.as_nanos();
-        let cycle = (active.as_nanos() / duration_nanos) as u64;
+        let (cycle, frac) = if active_nanos < duration_nanos {
+            let frac = if duration_nanos <= u64::MAX as u128 {
+                (active_nanos as u64) as f32 / (duration_nanos as u64) as f32
+            } else {
+                active_nanos as f32 / duration_nanos as f32
+            };
+            (0u64, frac)
+        } else if active_nanos <= u64::MAX as u128 {
+            let a = active_nanos as u64;
+            let d = duration_nanos as u64;
+            (a / d, (a % d) as f32 / d as f32)
+        } else {
+            let q = active_nanos / duration_nanos;
+            let rem = active_nanos - q * duration_nanos;
+            (q as u64, rem as f32 / duration_nanos as f32)
+        };
 
         if cycle >= total_cycles {
             let end = self.cycle_end(total_cycles - 1);
@@ -147,8 +163,6 @@ where
                 finished: true,
             };
         }
-
-        let frac = (active.as_nanos() % duration_nanos) as f32 / duration_nanos as f32;
         let t = if self.spec.alternate && cycle % 2 == 1 {
             1.0 - frac
         } else {
@@ -223,5 +237,42 @@ where
     #[inline]
     fn to(&mut self, target: T) {
         Tween::to(self, target);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Clock;
+
+    #[test]
+    fn tween_advance_cycles_and_large_durations() {
+        let mut clock = Clock::new();
+        let mut tween = Tween::new(0.0f32)
+            .duration(Duration::from_millis(500))
+            .repeat(Repeat::Times(3))
+            .alternate(true);
+        tween.to(100.0);
+
+        let mut samples = [0.0f32; 6];
+        for slot in &mut samples {
+            let t = clock.advance(Duration::from_millis(250));
+            tween.advance(t);
+            *slot = *tween;
+        }
+        assert_eq!(samples, [0.0, 50.0, 100.0, 50.0, 0.0, 50.0]);
+        let t = clock.advance(Duration::from_millis(250));
+        let act = tween.advance(t);
+        assert!(act.finished);
+        assert_eq!(*tween, 100.0);
+
+        // Exercise the > u64::MAX nanoseconds fallback path (> 584 years).
+        let huge = Duration::from_secs(20_000_000_000);
+        let mut long_tween = Tween::new(0.0f32).duration(Duration::from_secs(10_000_000_000));
+        long_tween.to(100.0);
+        long_tween.advance(Time::new(Duration::ZERO, Duration::ZERO));
+        let act = long_tween.advance(Time::new(huge, huge));
+        assert!(act.finished);
+        assert_eq!(*long_tween, 100.0);
     }
 }
